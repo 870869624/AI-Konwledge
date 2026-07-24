@@ -30,7 +30,7 @@ class ChatModel(nn.Module):
         )
         return output, attn_weights_block1, attn_weights_block2
     
-    def generate(self, input_text: str, max_len: int = 50, temperature: float = 1.0, top_k: int = 5) -> str:
+    def generate(self, input_text: str, max_len: int = 50, temperature: float = 0.5, top_k: int = 0) -> str:
         self.eval()
         input_ids = self.tokenizer.encode(input_text).unsqueeze(0)
         
@@ -48,11 +48,13 @@ class ChatModel(nn.Module):
                 
                 if top_k > 0:
                     top_k_values, top_k_indices = torch.topk(next_token_logits, top_k)
-                    next_token = top_k_indices[0, torch.multinomial(F.softmax(top_k_values[0], dim=-1), 1)]
+                    next_token_idx = torch.multinomial(F.softmax(top_k_values[0], dim=-1), 1)
+                    next_token = top_k_indices[0, next_token_idx]
                 else:
                     next_token = torch.argmax(next_token_logits, dim=-1)
                 
-                target_ids = torch.cat([target_ids, next_token.unsqueeze(0)], dim=1)
+                next_token = next_token.unsqueeze(0)
+                target_ids = torch.cat([target_ids, next_token], dim=1)
                 
                 if next_token.item() == self.end_token_id:
                     break
@@ -65,6 +67,34 @@ class ChatModel(nn.Module):
         mask = torch.triu(torch.ones(size, size), diagonal=1)
         mask = mask.masked_fill(mask == 1, float('-inf'))
         return mask.unsqueeze(0).unsqueeze(0)
+    
+    def save(self, path: str) -> None:
+        import os
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        checkpoint = {
+            'vocab_size': self.vocab_size,
+            'num_layers': self.transformer.encoder_layers.__len__(),
+            'd_model': self.transformer.encoder_layers[0].mha.d_model,
+            'num_heads': self.transformer.encoder_layers[0].mha.num_heads,
+            'dff': self.transformer.encoder_layers[0].ffn.dense1.out_features,
+            'dropout_rate': 0.1,
+            'state_dict': self.state_dict()
+        }
+        torch.save(checkpoint, path)
+    
+    @classmethod
+    def load(cls, path: str) -> 'ChatModel':
+        checkpoint = torch.load(path, map_location='cpu')
+        model = cls(
+            vocab_size=checkpoint['vocab_size'],
+            num_layers=checkpoint['num_layers'],
+            d_model=checkpoint['d_model'],
+            num_heads=checkpoint['num_heads'],
+            dff=checkpoint['dff'],
+            dropout_rate=checkpoint['dropout_rate']
+        )
+        model.load_state_dict(checkpoint['state_dict'])
+        return model
 
 
 class ChatModelTrainer:

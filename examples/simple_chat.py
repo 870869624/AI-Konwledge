@@ -9,7 +9,7 @@ from src.utils import Tokenizer
 
 
 def main():
-    vocab_size = 100
+    vocab_size = 200
     
     tokenizer = Tokenizer(vocab_size)
     
@@ -24,7 +24,7 @@ def main():
     print(f"输出: {generated}")
     
     print("\n=== 测试Tokenizer ===")
-    text = "hello world this is a test"
+    text = "你好，这是测试"
     encoded = tokenizer.encode(text)
     decoded = tokenizer.decode(encoded)
     print(f"原始文本: {text}")
