@@ -149,7 +149,7 @@ class Tokenizer:
             self.id_to_token[idx] = token
         
         real_words = self.COMMON_WORDS[:vocab_size - 4]
-        for i, word in enumerate(real_words, start=4):
+        for i, word in enumerate[str](real_words, start=4):
             self.token_to_id[word] = i
             self.id_to_token[i] = word
         
