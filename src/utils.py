@@ -133,7 +133,7 @@ class Tokenizer:
         '哭', '笑', '害怕', '希望', '梦想'
     ]
     
-    def __init__(self, vocab_size: int = 500):
+    def __init__(self, vocab_size: int = 1000):
         self.vocab_size = vocab_size
         self.special_tokens = {
             '<PAD>': 0,
